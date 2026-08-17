@@ -105,12 +105,13 @@ AppType sniToAppType(const std::string& sni) {
     }
     
     // Twitter/X
-    if (lower_sni.find("twitter") != std::string::npos ||
-        lower_sni.find("twimg") != std::string::npos ||
-        lower_sni.find("x.com") != std::string::npos ||
-        lower_sni.find("t.co") != std::string::npos) {
-        return AppType::TWITTER;
-    }
+if (lower_sni == "twitter.com" ||
+    lower_sni.find(".twitter.com") != std::string::npos ||
+    lower_sni == "twimg.com" ||
+    lower_sni.find(".twimg.com") != std::string::npos ||
+    lower_sni == "t.co") {
+    return AppType::TWITTER;
+}
     
     // Netflix
     if (lower_sni.find("netflix") != std::string::npos ||
