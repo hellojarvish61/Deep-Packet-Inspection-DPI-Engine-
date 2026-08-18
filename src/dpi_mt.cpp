@@ -338,9 +338,21 @@ private:
             auto pkt_opt = input_queue_.pop(100);
             if (!pkt_opt) continue;
             
-            // Hash to select FP
+            // Hash to select FP.
+            // NOTE: Stage 1 (Reader -> LB) computes hash % lbs_.size(), which
+            // for a power-of-two lbs_.size() only examines the LOW bits of
+            // the hash. Every packet that reaches this LB therefore already
+            // shares identical low bits. Reusing those same low bits here
+            // (even combined with a per-LB constant) always collapses to a
+            // single FP per LB. Rotating the hash first makes stage 2 look
+            // at a different slice of bits than stage 1 examined, so FP
+            // selection is properly decorrelated from LB selection.
             FiveTupleHash hasher;
-            size_t fp_idx = hasher(pkt_opt->tuple) % num_fps_;
+            size_t base_hash = hasher(pkt_opt->tuple);
+            constexpr int kRotateBits = 17; // arbitrary, > log2(any realistic lb/fps count)
+            size_t rotated = (base_hash >> kRotateBits) |
+                              (base_hash << (sizeof(size_t) * 8 - kRotateBits));
+            size_t fp_idx = rotated % num_fps_;
             
             fps_[fp_idx]->queue().push(std::move(*pkt_opt));
             dispatched_++;
